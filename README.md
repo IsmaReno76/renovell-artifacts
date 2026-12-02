@@ -15,6 +15,10 @@ and how to run it.
 
 | Article | Folder | What it measures |
 |---|---|---|
+| [Tenant Isolation Is a Structural Property, Not a WHERE Clause](https://renovell.com/en/blog/tenant-isolation-structural-property) | [rls-tenant-invariant](rls-tenant-invariant/) | What PostgreSQL row-level security guarantees by default, and what it does not |
+| [Searching Encrypted Data Without Decrypting It](https://renovell.com/en/blog/blind-indexes-in-practice) | [blind-indexes](blind-indexes/) | Blind-index collisions, the low-cardinality leak, key rotation and query plans |
+| [An Append-Only Log Is Not a Log](https://renovell.com/en/blog/append-only-audit-log) | [append-only-audit](append-only-audit/) | Enforcing append-only with roles and triggers, and crypto-erasure |
+| [Spec-First With Coding Agents](https://renovell.com/en/blog/spec-first-with-agents) | [spec-first](spec-first/) | A machine-checkable link from each requirement to its test |
 
 *Artifacts are added on the day their article is published.*
 

@@ -1,54 +1,86 @@
-# Re-runs every artifact on each push. A folder takes part by having an executable
-# ci.sh that exits non-zero when its figures stop reproducing. PostgreSQL 18 is
-# available at $PGHOST:$PGPORT as the superuser postgres (password postgres).
+# Goes in renovell-artifacts as .github/workflows/reproduce.yml.
+#
+# Re-runs every artifact that has a ci.sh against a fresh PostgreSQL 18 and fails if any
+# figure its article reports does not reproduce. One matrix job per artifact folder, found
+# at run time: adding a folder with a ci.sh adds it to CI, nothing to edit here.
 name: reproduce
 
 on:
   push:
+    branches: [main]
   pull_request:
-  schedule:
-    - cron: '0 6 * * 1' # weekly: catches drift in the dependencies, not just in the code
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   discover:
     runs-on: ubuntu-latest
     outputs:
-      folders: ${{ steps.list.outputs.folders }}
+      artifacts: ${{ steps.list.outputs.artifacts }}
     steps:
       - uses: actions/checkout@v7
       - id: list
+        name: Folders with a ci.sh
         run: |
-          folders=$(find . -mindepth 2 -maxdepth 2 -name ci.sh -printf '%h\n' | sed 's|^\./||' | sort | jq -R . | jq -sc .)
-          echo "folders=${folders}" >> "$GITHUB_OUTPUT"
+          artifacts="$(find . -mindepth 2 -maxdepth 2 -name ci.sh -printf '%h\n' \
+                       | sed 's|^\./||' | sort | jq -R . | jq -sc .)"
+          echo "artifacts=$artifacts" >> "$GITHUB_OUTPUT"
+          echo "Artifacts: $artifacts"
 
   reproduce:
     needs: discover
-    if: needs.discover.outputs.folders != '[]'
+    if: needs.discover.outputs.artifacts != '[]'
+    name: ${{ matrix.artifact }}
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        folder: ${{ fromJson(needs.discover.outputs.folders) }}
+        artifact: ${{ fromJSON(needs.discover.outputs.artifacts) }}
     services:
       postgres:
         image: postgres:18
         env:
           POSTGRES_PASSWORD: postgres
-        ports: ['5432:5432']
+        ports:
+          - 5432:5432
         options: >-
           --health-cmd "pg_isready -U postgres"
-          --health-interval 5s --health-timeout 5s --health-retries 10
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
     env:
       PGHOST: localhost
-      PGPORT: '5432'
+      PGPORT: 5432
       PGUSER: postgres
       PGPASSWORD: postgres
     steps:
       - uses: actions/checkout@v7
+
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
-      - name: Reproduce ${{ matrix.folder }}
-        working-directory: ${{ matrix.folder }}
+
+      # Union of what the artifacts' READMEs list (cryptography), plus pytest for spec-first.
+      - name: Python dependencies
+        run: python -m pip install --upgrade cryptography pytest
+
+      # The runner image ships an older psql; use the client that matches the server.
+      - name: psql 18
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq postgresql-client-18
+          echo /usr/lib/postgresql/18/bin >> "$GITHUB_PATH"
+
+      - name: Server and client versions
+        run: |
+          psql --version
+          psql -X -At -d postgres -c 'SELECT version()'
+
+      - name: ci.sh
+        working-directory: ${{ matrix.artifact }}
         run: bash ci.sh
