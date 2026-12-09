@@ -19,6 +19,7 @@ and how to run it.
 | [Searching Encrypted Data Without Decrypting It](https://renovell.com/en/blog/blind-indexes-in-practice) | [blind-indexes](blind-indexes/) | Blind-index collisions, the low-cardinality leak, key rotation and query plans |
 | [An Append-Only Log Is Not a Log](https://renovell.com/en/blog/append-only-audit-log) | [append-only-audit](append-only-audit/) | Enforcing append-only with roles and triggers, and crypto-erasure |
 | [Spec-First With Coding Agents](https://renovell.com/en/blog/spec-first-with-agents) | [spec-first](spec-first/) | A machine-checkable link from each requirement to its test |
+| [Auditing Tenant Isolation Across an API You Didn't Design](https://renovell.com/en/blog/auditing-tenant-isolation-in-production) | [tenant-isolation-sweep](tenant-isolation-sweep/) | A CI gate for cross-tenant isolation in FastAPI: a static sweep, a cross-tenant probe, and the guard that keeps the sweep from auditing nothing |
 
 *Artifacts are added on the day their article is published.*
 
